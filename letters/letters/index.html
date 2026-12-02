@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A Letter For You</title>
+<style>
+/* Layout: one centered stage, one screen at a time. Single pink stationery look. */
+:root{--bg:#ffe4ec;--pink:#c93d6a;--paper:#fffaf0;--ink:#3b2530;--env:#fff0c9;--flap:#ffe3a3;--edge:#b08d57;--black:#0b0b0b;--red:#ff4040;
+--head:'Pacifico',cursive;--body:'Nunito',system-ui,sans-serif}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;display:flex;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));box-sizing:border-box;transition:background .3s}
+body.virus{background:var(--black)}
+main{margin:auto;width:100%;max-width:440px;text-align:center;padding-block:24px;min-width:0}
+h1{font-family:var(--head);font-weight:400;color:var(--pink);font-size:2rem;line-height:1.5;margin:0 0 16px;text-wrap:balance}
+body.virus h1{color:var(--red);font-family:monospace;font-weight:700}
+form{display:flex;flex-direction:column;gap:12px;align-items:center}
+input{font:inherit;font-size:1.1rem;text-align:center;padding:12px;width:100%;max-width:280px;border:2px solid var(--pink);border-radius:8px;background:var(--paper);color:var(--ink);box-sizing:border-box}
+button.btn{font:700 1rem var(--body);background:var(--pink);color:var(--paper);border:0;border-radius:99px;padding:12px 32px;cursor:pointer}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+#error{color:var(--pink);font-weight:700;min-height:1.5em;margin:12px 0 0}
+.bar{height:28px;border:2px solid var(--pink);border-radius:99px;background:var(--paper);overflow:hidden}
+#fill{height:100%;width:0;background:var(--pink)}
+#envelope{background:none;border:0;padding:0;width:100%;max-width:360px;cursor:pointer}
+#envelope svg{display:block;width:100%;overflow:visible}
+#flap{transform-origin:180px 40px;transition:transform .8s}
+#seal{transition:opacity .2s}
+.open #flap{transform:scaleY(-.8)}
+.open #seal{opacity:0}
+.paper{background:var(--paper);border:1px solid var(--edge);padding:28px 24px;text-align:left;box-shadow:0 8px 24px #3b253022;margin-bottom:20px;font-size:1.05rem;line-height:1.7}
+.song{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:center;align-items:center;margin-bottom:20px;font-weight:700}
+.song a{color:var(--paper);background:var(--pink);padding:8px 18px;border-radius:99px;text-decoration:none}
+.paper h1{font-size:1.5rem}
+#message{white-space:pre-wrap;overflow-wrap:anywhere;min-height:7em;margin:0}
+#sender{text-align:right;white-space:pre-line;font-style:italic;margin:20px 0 0}
+@media (prefers-reduced-motion:reduce){#flap{transition:none}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,700;1,400&family=Pacifico&display=swap">
+
+</head>
+<body>
+<main>
+  <section id="login">
+    <h1>Log In</h1>
+    <form id="form">
+      <label for="name">Enter your name</label>
+      <input id="name" autocomplete="off">
+      <button class="btn">Open</button>
+    </form>
+    <p id="error" role="alert"></p>
+  </section>
+  <section id="loading" hidden>
+    <h1 id="status" aria-live="polite">Loading...</h1>
+    <div id="progress"><div class="bar"><div id="fill"></div></div><p id="percent">0%</p></div>
+  </section>
+  <section id="mail" hidden>
+    <h1 id="hello"></h1>
+    <button id="envelope" aria-label="Open your letter">
+      <svg viewBox="0 0 360 250">
+        <g stroke="var(--edge)" stroke-width="3" stroke-linejoin="round">
+          <rect x="30" y="40" width="300" height="190" fill="var(--env)"/>
+          <path d="M30 230L180 125L330 230" fill="none"/>
+          <polygon id="flap" points="30,40 330,40 180,160" fill="var(--flap)"/>
+        </g>
+        <g id="seal"><circle cx="180" cy="160" r="26" fill="var(--pink)"/><text x="180" y="170" text-anchor="middle" font-size="30" fill="var(--paper)">&#9829;</text></g>
+      </svg>
+    </button>
+    <p>Tap the envelope to open it</p>
+  </section>
+  <section id="letter" hidden>
+    <div class="paper">
+      <h1 id="dear"></h1>
+      <p id="message"></p>
+      <p id="sender"></p>
+    </div>
+    <div class="song" id="song" hidden>
+      <span id="songName"></span>
+      <button class="btn" id="playBtn" hidden>&#9654; Play song</button>
+      <a id="songLink" target="_blank" rel="noopener">Listen on YouTube</a>
+    </div>
+    <button class="btn" id="logout">Log Out</button>
+  </section>
+</main>
+
+<script>
+window.onerror = function (m, u, l) { var d = document.createElement("p"); d.style.cssText = "position:fixed;top:0;left:0;right:0;background:#fff;color:#c00;padding:8px;z-index:99;font:14px monospace"; d.textContent = "Error: " + m + " (line " + l + ")"; document.body.appendChild(d); };
+
+// WRITE YOUR LETTERS HERE (names in lowercase, \n for a new line)
+const LETTERS = {
+  paula: "Haiii I hope you like this, kasi pinag effortan ko to. It took me a while to finish because ang dami kong kailangang ayusin. I just want to tell you how much I care about you. Kahit tinutulak mo ako palayo, I just want you to know that I really love you. Siguro hindi mo nakikita kasi I was distancing myself, kasi nga tinutulak mo lang ako. But even though I was distancing myself, hindi nawala ang feelings ko para sa'yo, kasi I really, really love you. Magdi-December na, and I still remember the day na magkasama tayo sa Pasko. I really miss you, tbh, and I want to have a life with you, pero I need to change myself for the better because I really love you, eh. Since the beginning, ikaw na talaga ang gusto kong mahalin.",
+  phia: "Haiii, I hope na mapapaiyak kita dito, kasi MWEHEHEHEHEHE! Anyways, I just want to say thank you for being there for me at my lowest point, and I really appreciate the things that you do. I'm very lucky to have a friend like you who always has my back, and I hope our bond never runs out. If you need me, I'll be here, waiting and ready to listen. I also want to say that I'm so proud of you right now. I've noticed that you're very clean na, and I'm so proud of you. I hope you'll continue that, and if any problem comes your way, always remember that you have me and the gang to help you at your lowest. Lovelots.",
+  beo: "Sup, beo Firstly, I just want to say na ikaw ang pumili nito, so don't judge me. Anyways, I just want to say how proud I am of you because you're improving na, not only in your socialization but also in other things na hindi ko na need banggitin. I hope you'll appreciate this, kasi DAPAT lang, eme. I know that it's been a battle for you recently, but hey, at least you talk about what you feel, and it's a stepping stone in relationships, I guess. But one thing I'll add: I hope you'll find a person to grow with (except Dan), and if you need to rant about certain things, the gang and I will always back you up. Anyways, I hope our friendship and bond never run out, and if you need someone to rant to or ask advice from, I'm open 24/7.",
+  dizo: "Sup, bro Firstly, I just want to congratulate you on getting a job. I know it's not easy to balance everything, especially with what you've been dealing with, so I'm really proud of you for pushing through. I hope this is a stepping stone for both of us as young adults to earn more money and build a better future. I wish you the best in everything, and sana mawala na rin yung kaso mo sa school para wala ka nang iniisip na ibang problema. I hope we can improve our bond and keep growing together, and if you ever need someone to talk to, I'll always be here. Again, congrats, and I hope this is just the start of good things for you",
+  claire: "Hi, sayote (Sana gets mo hehe) Anyways, hi, hello For you naman, I would like to thank you for being my friend and part of my RB team. Kahit saglit pa lang tayong magkasama, I'm so grateful na ikaw ang kasama ko dun. Ang gaan pag ikaw kasama ko. You'll always be my RB team, no matter what happens. Sana mas lumalim pa 'yung bond natin, and I hope we can make more memories together, kahit sa AB or sa group natin. Kung kailangan mo ng kausap o makakasama, nandito lang ako. and goodluck sa pag lelead ng ating capstone MWAHAHAHAHAHHAHA",
+  ynne: "Mafia, ano, tara? Eme Sana mabawasan na 'yung addiction mo diyan sa game na 'yan, pero seryoso, I'm so happy na naging friend kita. Kahit na lagi tayong nagbabardagulan, kasama na si beo and the others, napapasaya mo pa rin ako sa kakulitan mo. Hindi boring kapag nandiyan ka, and I really appreciate that. Sana hindi mawala 'yang kakulitan mo, and hopefully mas ma-improve pa lalo 'yung bond natin sa isa't isa. Kung may kailangan ka, whether it's someone to rant to or someone to play with , nandito lang ako. Thank you for being you, and sana madami pa tayong bond na magawa together",
+  divine: "Happy birthday sa'yo, I wish you all the very best, and I know our bond isn't that close yet, but I hope that before the school year ends, our bond will improve. Masaya akong makilala ka, and I'd like us to get to know each other better. I hope you enjoy your day, kahit, you know, after pa ng IMRC. Oh diba, ang ganda ng regalo sa'yo ng EAC! Pero seriously, don't stress too much, kasi alam kong kaya mo 'yan. Hindi madali 'yung mga pinagdadaanan niyo ngayon, pero you'll make it through. So break a leg, hindi leeg, and galingan niyo rin sa Friday! Kung may kailangan ka, nandito lang ako. Yun lang, happy, happy birthday",
+  caleigh: "Hi, Lili! I just want to say na sana mag-improve 'yung bond natin together. Masaya akong makilala ka, and I'd really like us to get to know each other better.Sana maging mas komportable tayo sa isa't isa, and I hope we can make more memories together, kahit simple lang, like chikahan or kulitan. Kung may kailangan ka, whether it's someone to talk to or just someone to hang out with, nandito lang ako. Thank you for being part of the group, and I hope we get closer as time goes by!",
+  roxie: "Happy birthday, sayoteh (Bangis mag joke, di ba) At dahil diyan, shot tayo ng soju with Yakult (eme lang). Sana ma enjoy mo 'yung araw mo, kasi deserve mo 'yan. Ang dami mong pinagdaanan, and I'm really proud of how far you've come. Iwas-iwas na rin sa mga taong lumalapit sa'yo na hindi naman worth it, kasi mag-aabroad ka pa. Focus ka muna sa goals mo, and always choose yourself. Anyways, I wish you'll find your happiness sa mundong 'to, and I hope din na makahanap ka ng lalaking susuporta sa'yo at sa career mo. Yun lang, teh, sana mag-enjoy ka sa birthday mo, and good luck sa nursing career mo! Alam kong kaya mo 'yan, and nandito lang kami para sa'yo. Happy, happy birthday ulit!",
+  dari: "Congrato-fucking-lations on your relationship with Yuwan I hope you guys grow together, and sana hindi ka masyadong umasa sa kanya para hindi siya mapagod. Pero syempre, I know you'll also give your best, kasi alam kong marunong kang magmahal. I hope you'll be careful too, kasi bunso ka namin (HAHAHAHAHA). Kahit na ang kulit mo, we just want what's best for you, and if he ever hurts you, nandito kaming lahat para sa'yo. Anyways, I'm so happy na malaman na sinagot mo na si Yuwan (sanaol, diba? Edi kayo na, tangina). Seryoso na, I really hope na maging healthy 'yung relationship niyo, and that you'll always communicate and understand each other. Hoping to see you guys grow old together. Congrats ulit, and enjoy this chapter of your life",
+  kaye: "Hi teh I'm really proud of you for stepping up for yourself. Hindi madaling gawin 'yun, and I really admire your courage. I hope you keep up your confidence, especially as a subrep, kasi alam kong kaya mo 'yan. I hope na patuloy kang magiging confident and magtiwala sa sarili mo, kahit may mga times na mahirap. Para sa mga taong sumusuporta sa'yo, you're doing a great job, and we're all cheering for you. I also hope that our bond will grow stronger, and that you'll always feel supported. Kung kailangan mo ng kausap, nandito lang ako. Keep going, teh!!"
+};
+const SENDER = "Keo";
+
+// SONGS: add a title and artist. Optional: put an mp3 in a "songs" folder next to
+// this file and set file: "songs/paula.mp3" to play it automatically when the envelope opens.
+// start: seconds into the song to begin at (65 = 1:05).
+const SONGS = {
+  paula: { title: "No. 1 Party Anthem", artist: "Arctic Monkeys", file: "songs/paula.mp3" },
+  phia: { title: "Intertwine", artist: "Over October ft. The Ridleys", file: "songs/phia.mp3" },
+  beo: { title: "I Just Had Sex", artist: "The Lonely Island ft. Akon", file: "songs/beo.mp3" },
+  dizo: { title: "La vaguelette", artist: "HOYO-MiX", file: "songs/dizo.mp3" },
+  claire: { title: "Maryclaire", artist: "Fitterkarma", file: "songs/claire.mp3" },
+  ynne: { title: "party 4 u", artist: "Charli XCX", file: "songs/ynne.mp3" },
+  divine: { title: "Breakaway", artist: "Kelly Clarkson", file: "songs/divine.mp3" },
+  caleigh: { title: "Time In", artist: "Yeng Constantino", file: "songs/caleigh.mp3" },
+  roxie: { title: "Claire's song", artist: "", file: "songs/roxie.mp3" },
+  dari: { title: "Talking Body", artist: "Tove Lo", file: "songs/dari.mp3" },
+  kaye: { title: "Decode", artist: "Paramore", file: "songs/kaye.mp3" }
+};
+let audio = null;
+
+const $ = id => document.getElementById(id);
+let key = "", name = "", timers = [];
+const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+function show(id) {
+  for (const s of ["login", "loading", "mail", "letter"]) $(s).hidden = s !== id;
+}
+
+$("form").addEventListener("submit", e => {
+  e.preventDefault();
+  key = $("name").value.trim().toLowerCase();
+  if (!Object.prototype.hasOwnProperty.call(LETTERS, key)) {
+    $("error").textContent = "Luh, sariling name di alam";
+    return;
+  }
+  name = key[0].toUpperCase() + key.slice(1);
+  $("error").textContent = "";
+  $("status").textContent = "Loading...";
+  $("progress").hidden = false;
+  show("loading");
+  load(0);
+});
+
+function load(v) {
+  $("fill").style.width = v + "%";
+  $("percent").textContent = v + "%";
+  if (v < 100) return later(() => load(v + 1), 40);
+  later(() => {
+    document.body.classList.add("virus");
+    $("progress").hidden = true;
+    $("status").textContent = "Successfully put a virus";
+    later(() => {
+      document.body.classList.remove("virus");
+      $("status").textContent = "JKL HAHAHAHAHAHAHAHAHAHA";
+      later(() => {
+        $("envelope").classList.remove("open");
+        $("envelope").disabled = false;
+        $("hello").textContent = `Hi ${name}, you have a letter!`;
+        show("mail");
+      }, 2500);
+    }, 3000);
+  }, 500);
+}
+
+$("envelope").addEventListener("click", () => {
+  $("envelope").classList.add("open");
+  $("envelope").disabled = true;
+  const song = SONGS[key];
+  $("playBtn").hidden = true;
+  later(() => {
+    $("dear").textContent = `Dear ${name},`;
+    $("message").textContent = "";
+    $("sender").textContent = "From,\n" + SENDER;
+    $("song").hidden = !song;
+    if (song) {
+      $("songName").textContent = "\u266A " + song.title + (song.artist ? " - " + song.artist : "");
+      $("songLink").href = "https://www.youtube.com/results?search_query=" + encodeURIComponent(song.title + " " + song.artist);
+    }
+    show("letter");
+    if (song && song.file) {
+      audio = new Audio(song.file);
+      const startAt = song.start || 0;
+      audio.addEventListener("loadedmetadata", () => { audio.currentTime = startAt; }, { once: true });
+      audio.addEventListener("error", () => { $("playBtn").hidden = false; });
+      audio.play().catch(() => { $("playBtn").hidden = false; });
+    }
+    type(Array.from(LETTERS[key]), 0);
+  }, 1200);
+});
+
+function type(chars, i) {
+  $("message").textContent = chars.slice(0, i).join("");
+  if (i < chars.length) later(() => type(chars, i + 1), 40);
+}
+
+$("playBtn").addEventListener("click", () => {
+  if (!audio) return;
+  audio.play().then(() => { $("playBtn").hidden = true; }).catch(() => {
+    $("songName").textContent = "Song file not found. Check the songs folder.";
+  });
+});
+
+$("logout").addEventListener("click", () => {
+  timers.forEach(clearTimeout);
+  timers = [];
+  if (audio) { audio.pause(); audio = null; }
+  $("name").value = "";
+  show("login");
+});
+</script>
+</body>
+</html>
